@@ -168,6 +168,8 @@ jobs:
       - name: Generate music & foley
         working-directory: lemo-opuscar
         if: hashFiles('${{ env.FILM_PATH }}/music/score.py') != ''
+        env:
+          PYTHONPATH: ${{ env.LIB }}/core/audio
         run: |
           echo "Generating music..."
           cd "$FILM_PATH"
