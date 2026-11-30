@@ -52,10 +52,6 @@ jobs:
     name: Render Film (${{ github.event.inputs.film_path }})
     runs-on: ubuntu-latest
     timeout-minutes: 120
-    defaults:
-      run:
-        shell: bash
-        working-directory: ${{ env.LIB }}
 
     steps:
       # ─── Checkout this repo (film + workflow) ──────────────────────────
@@ -67,11 +63,13 @@ jobs:
         run: |
           git clone --depth 1 --filter=blob:none --sparse https://github.com/lemomo-ai/lemo-opuscar.git lemo-opuscar
           cd lemo-opuscar
-          git sparse-checkout set --no-cone '/*' '!/styles/*/demo/' '!/styleboard/' '!/docs/readme/' '!/docs/cover.jpg' '!/styles/*/poster.jpg'
+          git sparse-checkout set --no-cone '/*' '!/styles/*/demo/' '!/styleboard/' '!/docs/readme/' '!/docs/cover.jpg' '!/styles/*/poster.jpg' 2>/dev/null || git sparse-checkout set '/*' '!/styles/*/demo/' '!/styleboard/' '!/docs/readme/' '!/docs/cover.jpg' '!/styles/*/poster.jpg'
           echo "LIB=$(pwd)" >> $GITHUB_ENV
+          ls -la
 
       # ─── Cache Node modules ────────────────────────────────────────────
       - name: Cache node_modules
+        working-directory: ${{ env.LIB }}
         uses: actions/cache@v4
         id: cache-node
         with:
@@ -84,6 +82,7 @@ jobs:
 
       # ─── Cache Python venv ─────────────────────────────────────────────
       - name: Cache Python venv
+        working-directory: ${{ env.LIB }}
         uses: actions/cache@v4
         id: cache-venv
         with:
@@ -94,6 +93,7 @@ jobs:
 
       # ─── Cache Playwright browsers ─────────────────────────────────────
       - name: Cache Playwright browsers
+        working-directory: ${{ env.LIB }}
         uses: actions/cache@v4
         id: cache-pw
         with:
@@ -104,6 +104,7 @@ jobs:
 
       # ─── Setup Node ────────────────────────────────────────────────────
       - name: Setup Node.js
+        working-directory: ${{ env.LIB }}
         uses: actions/setup-node@v4
         with:
           node-version: '20'
@@ -111,6 +112,7 @@ jobs:
 
       # ─── Setup Python ──────────────────────────────────────────────────
       - name: Setup Python
+        working-directory: ${{ env.LIB }}
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
@@ -118,11 +120,13 @@ jobs:
 
       # ─── Install Node deps ─────────────────────────────────────────────
       - name: Install Node dependencies
+        working-directory: ${{ env.LIB }}
         if: steps.cache-node.outputs.cache-hit != 'true'
         run: npm ci --prefer-offline --no-audit
 
       # ─── Create Python venv & install deps ─────────────────────────────
       - name: Create venv & install Python deps
+        working-directory: ${{ env.LIB }}
         if: steps.cache-venv.outputs.cache-hit != 'true'
         run: |
           python -m venv .venv
@@ -133,11 +137,13 @@ jobs:
 
       # ─── Install Playwright browsers ──────────────────────────────────
       - name: Install Playwright browsers
+        working-directory: ${{ env.LIB }}
         if: steps.cache-pw.outputs.cache-hit != 'true'
         run: .venv/bin/python -m playwright install --with-deps chromium-headless-shell
 
       # ─── Verify film folder exists ────────────────────────────────────
       - name: Verify film folder
+        working-directory: ${{ github.workspace }}
         run: |
           if [ ! -d "$FILM_PATH" ]; then
             echo "Film folder not found: $FILM_PATH"
@@ -150,6 +156,7 @@ jobs:
 
       # ─── Generate voice (Kokoro) ──────────────────────────────────────
       - name: Generate voice (Kokoro TTS)
+        working-directory: ${{ env.LIB }}
         if: hashFiles('${{ env.FILM_PATH }}/lines.json') != ''
         run: |
           echo "Generating voice from lines.json..."
@@ -158,6 +165,7 @@ jobs:
 
       # ─── Generate music ────────────────────────────────────────────────
       - name: Generate music & foley
+        working-directory: ${{ env.LIB }}
         if: hashFiles('${{ env.FILM_PATH }}/music/score.py') != ''
         run: |
           echo "Generating music..."
@@ -167,6 +175,7 @@ jobs:
 
       # ─── Ensure mix.wav exists (fallback: create silence) ─────────────
       - name: Ensure mix.wav exists
+        working-directory: ${{ env.LIB }}
         run: |
           if [ ! -f "$FILM_PATH/mix.wav" ]; then
             echo "No mix.wav found, creating silent audio..."
@@ -185,6 +194,7 @@ jobs:
 
       # ─── Render video frames → MP4 ─────────────────────────────────────
       - name: Render video (Playwright)
+        working-directory: ${{ env.LIB }}
         env:
           LEMO_ANGLE: swiftshader
         run: |
@@ -198,6 +208,7 @@ jobs:
 
       # ─── Run readcheck (optional) ──────────────────────────────────────
       - name: Reading-time check
+        working-directory: ${{ env.LIB }}
         if: hashFiles('${{ env.FILM_PATH }}/index.html') != ''
         continue-on-error: true
         run: |
@@ -205,6 +216,7 @@ jobs:
 
       # ─── Export events (for SRT) ──────────────────────────────────────
       - name: Export events
+        working-directory: ${{ env.LIB }}
         if: hashFiles('${{ env.FILM_PATH }}/index.html') != ''
         continue-on-error: true
         run: |
@@ -212,6 +224,7 @@ jobs:
 
       # ─── Generate SRT from cues ───────────────────────────────────────
       - name: Generate SRT subtitles
+        working-directory: ${{ env.LIB }}
         if: hashFiles('${{ env.FILM_PATH }}/cues.json') != ''
         run: |
           .venv/bin/python core/render/srt.py "$FILM_PATH/cues.json" "$FILM_PATH/subtitles.srt"
@@ -219,6 +232,7 @@ jobs:
 
       # ─── Mux video + audio → final MP4 ────────────────────────────────
       - name: Mux final film
+        working-directory: ${{ env.LIB }}
         run: |
           echo "Muxing video + audio..."
           sh core/render/mux.sh \
@@ -231,6 +245,7 @@ jobs:
 
       # ─── Generate poster ───────────────────────────────────────────────
       - name: Generate poster frame
+        working-directory: ${{ env.LIB }}
         run: |
           ffmpeg -y -loglevel error -i "$FILM_PATH/${{ github.event.repository.name }}.mp4" \
             -vf "select=eq(n\,0)" -frames:v 1 "$FILM_PATH/poster.jpg"
@@ -256,11 +271,11 @@ jobs:
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "| Item | Value |" >> $GITHUB_STEP_SUMMARY
           echo "|------|-------|" >> $GITHUB_STEP_SUMMARY
-          echo "| Film | $FILM_PATH |" >> $GITHUB_STEP_SUMMARY
-          echo "| Style | ${STYLE:-auto-detect} |" >> $GITHUB_STEP_SUMMARY
-          echo "| FPS | $FPS |" >> $GITHUB_STEP_SUMMARY
-          echo "| Size | $SIZE |" >> $GITHUB_STEP_SUMMARY
-          echo "| Grain | $GRAIN |" >> $GITHUB_STEP_SUMMARY
+          echo "| Film | ${{ env.FILM_PATH }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Style | ${{ env.STYLE }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| FPS | ${{ env.FPS }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Size | ${{ env.SIZE }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Grain | ${{ env.GRAIN }} |" >> $GITHUB_STEP_SUMMARY
           echo "| MP4 | \`${{ github.event.repository.name }}.mp4\` |" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "Download from **Artifacts** (right sidebar) → \`film-${{ github.run_id }}\`" >> $GITHUB_STEP_SUMMARY
