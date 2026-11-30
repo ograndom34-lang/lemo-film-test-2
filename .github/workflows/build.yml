@@ -49,13 +49,13 @@ env:
 
 jobs:
   render:
-    name: Render Film (${{ env.FILM_PATH }})
+    name: Render Film (${{ github.event.inputs.film_path }})
     runs-on: ubuntu-latest
     timeout-minutes: 120
     defaults:
       run:
         shell: bash
-        working-directory: ${{ env.LIB }}
+        working-directory: ${{ github.workspace }}
 
     steps:
       # ─── Checkout ──────────────────────────────────────────────────────
