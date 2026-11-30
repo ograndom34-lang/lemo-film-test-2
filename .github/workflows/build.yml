@@ -121,7 +121,7 @@ jobs:
       # ─── Update playwright-core to match installed Playwright version ────
       - name: Update playwright-core version
         working-directory: lemo-opuscar
-        run: npm install playwright-core@1.22.0 --save
+        run: npm install playwright-core@1.21.0 --save
 
       # ─── Install Playwright browsers ──────────────────────────────────
       - name: Install Playwright browsers
