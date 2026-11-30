@@ -128,6 +128,10 @@ jobs:
           .venv/bin/pip install -r requirements-voice.txt
           .venv/bin/pip install -r requirements-music.txt
 
+      # ─── Install Playwright Python package ───────────────────────────────
+      - name: Install Playwright Python package
+        working-directory: lemo-opuscar
+        run: .venv/bin/pip install playwright
       # ─── Install Playwright browsers ──────────────────────────────────
       - name: Install Playwright browsers
         working-directory: lemo-opuscar
