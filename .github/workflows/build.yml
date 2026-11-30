@@ -69,8 +69,9 @@ jobs:
 
       # ─── Cache Node modules ────────────────────────────────────────────
       - name: Cache node_modules
-        working-directory: ${{ env.LIB }}
         uses: actions/cache@v4
+        with:
+          working-directory: ${{ env.LIB }}
         id: cache-node
         with:
           path: |
@@ -82,8 +83,9 @@ jobs:
 
       # ─── Cache Python venv ─────────────────────────────────────────────
       - name: Cache Python venv
-        working-directory: ${{ env.LIB }}
         uses: actions/cache@v4
+        with:
+          working-directory: ${{ env.LIB }}
         id: cache-venv
         with:
           path: .venv
@@ -93,8 +95,9 @@ jobs:
 
       # ─── Cache Playwright browsers ─────────────────────────────────────
       - name: Cache Playwright browsers
-        working-directory: ${{ env.LIB }}
         uses: actions/cache@v4
+        with:
+          working-directory: ${{ env.LIB }}
         id: cache-pw
         with:
           path: ~/.cache/ms-playwright
@@ -104,7 +107,6 @@ jobs:
 
       # ─── Setup Node ────────────────────────────────────────────────────
       - name: Setup Node.js
-        working-directory: ${{ env.LIB }}
         uses: actions/setup-node@v4
         with:
           node-version: '20'
@@ -112,7 +114,6 @@ jobs:
 
       # ─── Setup Python ──────────────────────────────────────────────────
       - name: Setup Python
-        working-directory: ${{ env.LIB }}
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
