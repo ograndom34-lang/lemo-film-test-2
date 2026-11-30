@@ -1,7 +1,7 @@
 name: Render Lemo-Opuscar Film
 
 # Force workflow re-registration
-on:
+"on":
   workflow_dispatch:
     inputs:
       film_path:
@@ -163,16 +163,16 @@ jobs:
           if [ ! -f "$FILM_PATH/mix.wav" ]; then
             echo "No mix.wav found, creating silent audio..."
             .venv/bin/python -c "
-import soundfile as sf
-import numpy as np
-import sys
-sys.path.insert(0, '$LIB/core/render')
-from video import probe_duration
-# Can't probe video yet, make 60s silence as fallback
-sr = 48000
-dur = 60
-sf.write('$FILM_PATH/mix.wav', np.zeros(int(sr * dur)), sr)
-"
+              import soundfile as sf
+              import numpy as np
+              import sys
+              sys.path.insert(0, '\$LIB/core/render')
+              from video import probe_duration
+              # Can't probe video yet, make 60s silence as fallback
+              sr = 48000
+              dur = 60
+              sf.write('\$FILM_PATH/mix.wav', np.zeros(int(sr * dur)), sr)
+            "
           fi
 
       # ─── Render video frames → MP4 ─────────────────────────────────────
