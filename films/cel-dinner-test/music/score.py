@@ -124,8 +124,7 @@ def main():
             note_t = t0 + i * 0.03
             if note_t >= DUR: break
             freq = note_to_freq(note)
-            add(out[:, 0], fm_epiano(note_to_freq(note), bar * 0.9, velocity=0.7), note_t, gain=0.35, pan=(i - 1.5) * 0.15)
-            add(out[:, 1], fm_epiano(note_to_freq(note), bar * 0.9, velocity=0.7), note_t, gain=0.35, pan=(i - 1.5) * 0.15)
+            add(out, fm_epiano(note_to_freq(note), bar * 0.9, velocity=0.7), note_t, gain=0.35, pan=(i - 1.5) * 0.15)
 
     # Slap bass - on beats 1 and 3
     bass_notes = ['F2', 'F2', 'G2', 'G2', 'E2', 'E2', 'A2', 'A2']
@@ -134,8 +133,7 @@ def main():
             t = bar_idx * bar + beat_idx * beat
             if t >= DUR: break
             note = bass_notes[bar_idx * 2 + beat_idx // 2]
-            add(out[:, 0], fm_bass(note_to_freq(note), beat * 0.8, velocity=0.9), t, gain=0.45, pan=-0.1)
-            add(out[:, 1], fm_bass(note_to_freq(note), beat * 0.8, velocity=0.9), t, gain=0.45, pan=-0.1)
+            add(out, fm_bass(note_to_freq(note), beat * 0.8, velocity=0.9), t, gain=0.45, pan=-0.1)
 
     # Chorus guitar - 16th note chanks on beats 2 and 4
     for bar_idx in range(4):
@@ -143,8 +141,7 @@ def main():
             t = bar_idx * bar + beat_idx * beat
             if t >= DUR: break
             for note in chords[bar_idx][:3]:
-                add(out[:, 0], synth_guitar(note_to_freq(note), beat * 0.5, velocity=0.5), t, gain=0.15, pan=0.3)
-                add(out[:, 1], synth_guitar(note_to_freq(note), beat * 0.5, velocity=0.5), t, gain=0.15, pan=0.3)
+                add(out, synth_guitar(note_to_freq(note), beat * 0.5, velocity=0.5), t, gain=0.15, pan=0.3)
 
     # Drums
     for bar_idx in range(4):
@@ -152,57 +149,45 @@ def main():
             t = bar_idx * bar + beat_idx * beat
             if t >= DUR: break
             if beat_idx == 0:
-                add(out[:, 0], drum_kick(beat * 0.5, velocity=0.6), t, gain=0.6, pan=0)
-                add(out[:, 1], drum_kick(beat * 0.5, velocity=0.6), t, gain=0.6, pan=0)
+                add(out, drum_kick(beat * 0.5, velocity=0.6), t, gain=0.6, pan=0)
             elif beat_idx == 2:
-                add(out[:, 0], drum_kick(beat * 0.5, velocity=0.4), t, gain=0.4, pan=0)
-                add(out[:, 1], drum_kick(beat * 0.5, velocity=0.4), t, gain=0.4, pan=0)
-                add(out[:, 0], drum_snare(beat * 0.3, velocity=0.5), t, gain=0.5, pan=0)
-                add(out[:, 1], drum_snare(beat * 0.3, velocity=0.5), t, gain=0.5, pan=0)
+                add(out, drum_kick(beat * 0.5, velocity=0.4), t, gain=0.4, pan=0)
+                add(out, drum_snare(beat * 0.3, velocity=0.5), t, gain=0.5, pan=0)
             # Hi-hat 8th notes
             for eighth in [0, 0.5]:
                 et = t + eighth * beat
                 if et >= DUR: break
-                add(out[:, 0], drum_hihat(beat * 0.2, velocity=0.25), et, gain=0.25, pan=0.2)
-                add(out[:, 1], drum_hihat(beat * 0.2, velocity=0.25), et, gain=0.25, pan=0.2)
+                add(out, drum_hihat(beat * 0.2, velocity=0.25), et, gain=0.25, pan=0.2)
 
     # FM bell sparkle on bar transitions
     for bar_idx in [1, 2, 3]:
         t = bar_idx * bar
         if t >= DUR: break
-        add(out[:, 0], fm_epiano(1046.5, beat * 0.5, velocity=0.6), t, gain=0.2, pan=0.4)
-        add(out[:, 1], fm_epiano(1318.5, beat * 0.5, velocity=0.5), t, gain=0.18, pan=-0.4)
-        add(out[:, 0], fm_epiano(1046.5, beat * 0.5, velocity=0.6), t + 0.1, gain=0.2, pan=0.4)
+        add(out, fm_epiano(1046.5, beat * 0.5, velocity=0.6), t, gain=0.2, pan=0.4)
+        add(out, fm_epiano(1318.5, beat * 0.5, velocity=0.5), t, gain=0.18, pan=-0.4)
+        add(out, fm_epiano(1046.5, beat * 0.5, velocity=0.6), t + 0.1, gain=0.2, pan=0.4)
         add(out[:, 1], fm_epiano(1318.5, beat * 0.5, velocity=0.5), t + 0.1, gain=0.18, pan=-0.4)
 
     # Foley layer
     # Chopstick clicks
-    add(out[:, 0], click(0.02, 2000), 1.2, gain=0.5, pan=-0.3)
+    add(out, click(0.02, 2000), 1.2, gain=0.5, pan=-0.3)
     add(out[:, 1], click(0.02, 2000), 1.2, gain=0.5, pan=-0.3)
-    add(out[:, 0], click(0.015, 2200), 1.8, gain=0.4, pan=0.2)
-    add(out[:, 1], click(0.015, 2200), 1.8, gain=0.4, pan=0.2)
-    add(out[:, 0], click(0.02, 1800), 2.4, gain=0.5, pan=-0.2)
-    add(out[:, 1], click(0.02, 1800), 2.4, gain=0.5, pan=-0.2)
+    add(out, click(0.015, 2200), 1.8, gain=0.4, pan=0.2)
+    add(out, click(0.02, 1800), 2.4, gain=0.5, pan=-0.2)
 
     # Bowl clinks
-    add(out[:, 0], ding(0.15, 800), 1.25, gain=0.3, pan=-0.4)
-    add(out[:, 1], ding(0.15, 800), 1.25, gain=0.3, pan=-0.4)
-    add(out[:, 0], ding(0.12, 900), 1.85, gain=0.25, pan=0.3)
-    add(out[:, 1], ding(0.12, 900), 1.85, gain=0.25, pan=0.3)
-    add(out[:, 0], ding(0.1, 850), 2.45, gain=0.3, pan=-0.3)
-    add(out[:, 1], ding(0.1, 850), 2.45, gain=0.3, pan=-0.3)
+    add(out, ding(0.15, 800), 1.25, gain=0.3, pan=-0.4)
+    add(out, ding(0.12, 900), 1.85, gain=0.25, pan=0.3)
+    add(out, ding(0.1, 850), 2.45, gain=0.3, pan=-0.3)
 
     # Slurp
     slurp_noise = np.random.randn(int(0.3 * SR)) * np.exp(-np.linspace(0, 5, int(0.3 * SR)))
     slurp_noise = np.convolve(slurp_noise, np.ones(50)/50, mode='same')
-    add(out[:, 0], slurp_noise * 0.1, 2.8, gain=0.4, pan=0)
-    add(out[:, 1], slurp_noise * 0.1, 2.8, gain=0.4, pan=0)
+    add(out, slurp_noise * 0.1, 2.8, gain=0.4, pan=0)
 
     # More chopsticks
-    add(out[:, 0], click(0.01, 2500), 3.2, gain=0.35, pan=0.1)
-    add(out[:, 1], click(0.01, 2500), 3.2, gain=0.35, pan=0.1)
-    add(out[:, 0], click(0.015, 2100), 3.6, gain=0.3, pan=-0.1)
-    add(out[:, 1], click(0.015, 2100), 3.6, gain=0.3, pan=-0.1)
+    add(out, click(0.01, 2500), 3.2, gain=0.35, pan=0.1)
+    add(out, click(0.015, 2100), 3.6, gain=0.3, pan=-0.1)
 
     # Ambient room tone
     room = np.random.randn(total_samples, 2) * 0.002
