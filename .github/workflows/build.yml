@@ -122,7 +122,6 @@ jobs:
       # ─── Install Playwright browsers ──────────────────────────────────
       - name: Install Playwright browsers
         working-directory: lemo-opuscar
-        if: steps.cache-pw.outputs.cache-hit != 'true'
         run: |
           .venv/bin/pip install playwright
           .venv/bin/python -m playwright install --with-deps chromium-headless-shell
