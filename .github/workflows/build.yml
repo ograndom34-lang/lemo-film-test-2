@@ -70,10 +70,9 @@ jobs:
       # ─── Cache Node modules ────────────────────────────────────────────
       - name: Cache node_modules
         uses: actions/cache@v4
-        with:
-          working-directory: ${{ env.LIB }}
         id: cache-node
         with:
+          working-directory: ${{ env.LIB }}
           path: |
             node_modules
             package-lock.json
@@ -84,10 +83,9 @@ jobs:
       # ─── Cache Python venv ─────────────────────────────────────────────
       - name: Cache Python venv
         uses: actions/cache@v4
-        with:
-          working-directory: ${{ env.LIB }}
         id: cache-venv
         with:
+          working-directory: ${{ env.LIB }}
           path: .venv
           key: venv-${{ runner.os }}-${{ hashFiles('requirements.txt') }}-${{ hashFiles('requirements-voice.txt') }}-${{ hashFiles('requirements-music.txt') }}
           restore-keys: |
@@ -96,10 +94,9 @@ jobs:
       # ─── Cache Playwright browsers ─────────────────────────────────────
       - name: Cache Playwright browsers
         uses: actions/cache@v4
-        with:
-          working-directory: ${{ env.LIB }}
         id: cache-pw
         with:
+          working-directory: ${{ env.LIB }}
           path: ~/.cache/ms-playwright
           key: pw-${{ runner.os }}-v1243
           restore-keys: |
