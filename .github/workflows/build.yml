@@ -1,0 +1,257 @@
+name: Render Lemo-Opuscar Film
+
+on:
+  workflow_dispatch:
+    inputs:
+      film_path:
+        description: 'Path to film folder (e.g. films/my-film)'
+        required: true
+        type: string
+      style:
+        description: 'Style folder name (for cache key)'
+        required: false
+        type: string
+      fps:
+        description: 'Output FPS (24, 30, 60)'
+        required: false
+        default: '24'
+        type: choice
+        options: ['24', '30', '60', '12']
+      size:
+        description: 'Output size WxH'
+        required: false
+        default: '1920x1080'
+        type: choice
+        options: ['1920x1080', '1280x720', '1080x1920']
+      grain:
+        description: 'Film grain strength (0 = none, 2 = default)'
+        required: false
+        default: '2'
+        type: choice
+        options: ['0', '1', '2', '3']
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: render-${{ github.ref }}-${{ github.event.inputs.film_path }}
+  cancel-in-progress: true
+
+env:
+  LIB: ${{ github.workspace }}
+  FILM_PATH: ${{ github.event.inputs.film_path }}
+  STYLE: ${{ github.event.inputs.style }}
+  FPS: ${{ github.event.inputs.fps }}
+  SIZE: ${{ github.event.inputs.size }}
+  GRAIN: ${{ github.event.inputs.grain }}
+
+jobs:
+  render:
+    name: Render Film (${{ env.FILM_PATH }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+        working-directory: ${{ env.LIB }}
+
+    steps:
+      # ─── Checkout ──────────────────────────────────────────────────────
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # ─── Cache Node modules ────────────────────────────────────────────
+      - name: Cache node_modules
+        uses: actions/cache@v4
+        id: cache-node
+        with:
+          path: |
+            node_modules
+            package-lock.json
+          key: node-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            node-${{ runner.os }}-
+
+      # ─── Cache Python venv ─────────────────────────────────────────────
+      - name: Cache Python venv
+        uses: actions/cache@v4
+        id: cache-venv
+        with:
+          path: .venv
+          key: venv-${{ runner.os }}-${{ hashFiles('requirements.txt') }}-${{ hashFiles('requirements-voice.txt') }}-${{ hashFiles('requirements-music.txt') }}
+          restore-keys: |
+            venv-${{ runner.os }}-
+
+      # ─── Cache Playwright browsers ─────────────────────────────────────
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        id: cache-pw
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-v1243
+          restore-keys: |
+            pw-${{ runner.os }}-
+
+      # ─── Setup Node ────────────────────────────────────────────────────
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      # ─── Setup Python ──────────────────────────────────────────────────
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      # ─── Install Node deps ─────────────────────────────────────────────
+      - name: Install Node dependencies
+        if: steps.cache-node.outputs.cache-hit != 'true'
+        run: npm ci --prefer-offline --no-audit
+
+      # ─── Create Python venv & install deps ─────────────────────────────
+      - name: Create venv & install Python deps
+        if: steps.cache-venv.outputs.cache-hit != 'true'
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install --upgrade pip
+          .venv/bin/pip install -r requirements.txt
+          .venv/bin/pip install -r requirements-voice.txt
+          .venv/bin/pip install -r requirements-music.txt
+
+      # ─── Install Playwright browsers ──────────────────────────────────
+      - name: Install Playwright browsers
+        if: steps.cache-pw.outputs.cache-hit != 'true'
+        run: .venv/bin/python -m playwright install --with-deps chromium-headless-shell
+
+      # ─── Verify film folder exists ────────────────────────────────────
+      - name: Verify film folder
+        run: |
+          if [ ! -d "$FILM_PATH" ]; then
+            echo "Film folder not found: $FILM_PATH"
+            echo "Available films:"
+            find films -mindepth 1 -maxdepth 1 -type d 2>/dev/null | head -20
+            exit 1
+          fi
+          echo "Film folder: $FILM_PATH"
+          ls -la "$FILM_PATH"
+
+      # ─── Generate voice (Kokoro) ──────────────────────────────────────
+      - name: Generate voice (Kokoro TTS)
+        if: hashFiles('${{ env.FILM_PATH }}/lines.json') != ''
+        run: |
+          echo "Generating voice from lines.json..."
+          .venv/bin/python core/tts/tts.py "$FILM_PATH/lines.json" "$FILM_PATH/voice"
+          ls -la "$FILM_PATH/voice"
+
+      # ─── Generate music ────────────────────────────────────────────────
+      - name: Generate music & foley
+        if: hashFiles('${{ env.FILM_PATH }}/music/score.py') != ''
+        run: |
+          echo "Generating music..."
+          cd "$FILM_PATH"
+          .venv/bin/python music/score.py
+          ls -la mix.wav 2>/dev/null || echo "No mix.wav produced (score.py must create it)"
+
+      # ─── Ensure mix.wav exists (fallback: create silence) ─────────────
+      - name: Ensure mix.wav exists
+        run: |
+          if [ ! -f "$FILM_PATH/mix.wav" ]; then
+            echo "No mix.wav found, creating silent audio..."
+            .venv/bin/python -c "
+import soundfile as sf
+import numpy as np
+import sys
+sys.path.insert(0, '$LIB/core/render')
+from video import probe_duration
+# Can't probe video yet, make 60s silence as fallback
+sr = 48000
+dur = 60
+sf.write('$FILM_PATH/mix.wav', np.zeros(int(sr * dur)), sr)
+"
+          fi
+
+      # ─── Render video frames → MP4 ─────────────────────────────────────
+      - name: Render video (Playwright)
+        env:
+          LEMO_ANGLE: swiftshader
+        run: |
+          echo "Rendering video from $FILM_PATH..."
+          node core/render/video.mjs "$FILM_PATH" \
+            --fps "$FPS" \
+            --size "$SIZE" \
+            --workers 3 \
+            --out "$FILM_PATH/video.mp4"
+          ls -lh "$FILM_PATH/video.mp4"
+
+      # ─── Run readcheck (optional) ──────────────────────────────────────
+      - name: Reading-time check
+        if: hashFiles('${{ env.FILM_PATH }}/index.html') != ''
+        continue-on-error: true
+        run: |
+          node core/render/readcheck.mjs "$FILM_PATH" --size "$SIZE" || echo "Readcheck warnings (non-fatal)"
+
+      # ─── Export events (for SRT) ──────────────────────────────────────
+      - name: Export events
+        if: hashFiles('${{ env.FILM_PATH }}/index.html') != ''
+        continue-on-error: true
+        run: |
+          node core/render/events.mjs "$FILM_PATH" --out "$FILM_PATH/events.json"
+
+      # ─── Generate SRT from cues ───────────────────────────────────────
+      - name: Generate SRT subtitles
+        if: hashFiles('${{ env.FILM_PATH }}/cues.json') != ''
+        run: |
+          .venv/bin/python core/render/srt.py "$FILM_PATH/cues.json" "$FILM_PATH/subtitles.srt"
+          ls -lh "$FILM_PATH/subtitles.srt"
+
+      # ─── Mux video + audio → final MP4 ────────────────────────────────
+      - name: Mux final film
+        run: |
+          echo "Muxing video + audio..."
+          sh core/render/mux.sh \
+            "$FILM_PATH/video.mp4" \
+            "$FILM_PATH/mix.wav" \
+            "$FILM_PATH/${{ github.event.repository.name }}.mp4" \
+            "$FPS" \
+            "$GRAIN"
+          ls -lh "$FILM_PATH/${{ github.event.repository.name }}.mp4"
+
+      # ─── Generate poster ───────────────────────────────────────────────
+      - name: Generate poster frame
+        run: |
+          ffmpeg -y -loglevel error -i "$FILM_PATH/${{ github.event.repository.name }}.mp4" \
+            -vf "select=eq(n\,0)" -frames:v 1 "$FILM_PATH/poster.jpg"
+          ls -lh "$FILM_PATH/poster.jpg"
+
+      # ─── Upload artifacts ──────────────────────────────────────────────
+      - name: Upload film artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: film-${{ github.run_id }}
+          path: |
+            ${{ env.FILM_PATH }}/${{ github.event.repository.name }}.mp4
+            ${{ env.FILM_PATH }}/poster.jpg
+            ${{ env.FILM_PATH }}/subtitles.srt
+            ${{ env.FILM_PATH }}/events.json
+            ${{ env.FILM_PATH }}/mix.wav
+          retention-days: 30
+
+      # ─── Summary ───────────────────────────────────────────────────────
+      - name: Build summary
+        run: |
+          echo "## Film Render Complete" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Item | Value |" >> $GITHUB_STEP_SUMMARY
+          echo "|------|-------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Film | $FILM_PATH |" >> $GITHUB_STEP_SUMMARY
+          echo "| Style | ${STYLE:-auto-detect} |" >> $GITHUB_STEP_SUMMARY
+          echo "| FPS | $FPS |" >> $GITHUB_STEP_SUMMARY
+          echo "| Size | $SIZE |" >> $GITHUB_STEP_SUMMARY
+          echo "| Grain | $GRAIN |" >> $GITHUB_STEP_SUMMARY
+          echo "| MP4 | \`${{ github.event.repository.name }}.mp4\` |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Download from **Artifacts** (right sidebar) → \`film-${{ github.run_id }}\`" >> $GITHUB_STEP_SUMMARY
