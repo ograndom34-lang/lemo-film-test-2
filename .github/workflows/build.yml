@@ -118,6 +118,10 @@ jobs:
         working-directory: lemo-opuscar
         if: steps.cache-node.outputs.cache-hit != 'true'
         run: npm ci --prefer-offline --no-audit
+      # ─── Update playwright-core to match installed Playwright version ────
+      - name: Update playwright-core version
+        working-directory: lemo-opuscar
+        run: npm install playwright-core@1.65.2 --save
 
       # ─── Install Playwright browsers ──────────────────────────────────
       - name: Install Playwright browsers
