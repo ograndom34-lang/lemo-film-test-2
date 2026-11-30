@@ -132,6 +132,10 @@ jobs:
       - name: Install Playwright Python package
         working-directory: lemo-opuscar
         run: .venv/bin/pip install playwright
+      # ─── Fetch Kokoro voice model ─────────────────────────────────────
+      - name: Fetch Kokoro voice model
+        working-directory: lemo-opuscar
+        run: sh tools/fetch.sh voice
       # ─── Install Playwright browsers ──────────────────────────────────
       - name: Install Playwright browsers
         working-directory: lemo-opuscar
