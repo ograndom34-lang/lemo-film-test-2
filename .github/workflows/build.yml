@@ -171,7 +171,7 @@ jobs:
         run: |
           echo "Generating music..."
           cd "$FILM_PATH"
-          .venv/bin/python music/score.py
+          "$LIB/.venv/bin/python" music/score.py
           ls -la mix.wav 2>/dev/null || echo "No mix.wav produced (score.py must create it)"
 
       # ─── Ensure mix.wav exists (fallback: create silence) ─────────────
