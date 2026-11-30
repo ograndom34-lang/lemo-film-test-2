@@ -72,11 +72,11 @@ jobs:
         uses: actions/cache@v4
         id: cache-node
         with:
-          working-directory: ${{ env.LIB }}
+          working-directory: lemo-opuscar
           path: |
-            node_modules
-            package-lock.json
-          key: node-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+            lemo-opuscar/node_modules
+            lemo-opuscar/package-lock.json
+          key: node-${{ runner.os }}-${{ hashFiles('lemo-opuscar/package-lock.json') }}
           restore-keys: |
             node-${{ runner.os }}-
 
@@ -85,9 +85,9 @@ jobs:
         uses: actions/cache@v4
         id: cache-venv
         with:
-          working-directory: ${{ env.LIB }}
-          path: .venv
-          key: venv-${{ runner.os }}-${{ hashFiles('requirements.txt') }}-${{ hashFiles('requirements-voice.txt') }}-${{ hashFiles('requirements-music.txt') }}
+          working-directory: lemo-opuscar
+          path: lemo-opuscar/.venv
+          key: venv-${{ runner.os }}-${{ hashFiles('lemo-opuscar/requirements.txt') }}-${{ hashFiles('lemo-opuscar/requirements-voice.txt') }}-${{ hashFiles('lemo-opuscar/requirements-music.txt') }}
           restore-keys: |
             venv-${{ runner.os }}-
 
@@ -96,7 +96,7 @@ jobs:
         uses: actions/cache@v4
         id: cache-pw
         with:
-          working-directory: ${{ env.LIB }}
+          working-directory: lemo-opuscar
           path: ~/.cache/ms-playwright
           key: pw-${{ runner.os }}-v1243
           restore-keys: |
@@ -118,13 +118,13 @@ jobs:
 
       # ─── Install Node deps ─────────────────────────────────────────────
       - name: Install Node dependencies
-        working-directory: ${{ env.LIB }}
+        working-directory: lemo-opuscar
         if: steps.cache-node.outputs.cache-hit != 'true'
         run: npm ci --prefer-offline --no-audit
 
       # ─── Create Python venv & install deps ─────────────────────────────
       - name: Create venv & install Python deps
-        working-directory: ${{ env.LIB }}
+        working-directory: lemo-opuscar
         if: steps.cache-venv.outputs.cache-hit != 'true'
         run: |
           python -m venv .venv
@@ -135,7 +135,7 @@ jobs:
 
       # ─── Install Playwright browsers ──────────────────────────────────
       - name: Install Playwright browsers
-        working-directory: ${{ env.LIB }}
+        working-directory: lemo-opuscar
         if: steps.cache-pw.outputs.cache-hit != 'true'
         run: .venv/bin/python -m playwright install --with-deps chromium-headless-shell
 
@@ -154,7 +154,7 @@ jobs:
 
       # ─── Generate voice (Kokoro) ──────────────────────────────────────
       - name: Generate voice (Kokoro TTS)
-        working-directory: ${{ env.LIB }}
+        working-directory: lemo-opuscar
         if: hashFiles('${{ env.FILM_PATH }}/lines.json') != ''
         run: |
           echo "Generating voice from lines.json..."
@@ -163,7 +163,7 @@ jobs:
 
       # ─── Generate music ────────────────────────────────────────────────
       - name: Generate music & foley
-        working-directory: ${{ env.LIB }}
+        working-directory: lemo-opuscar
         if: hashFiles('${{ env.FILM_PATH }}/music/score.py') != ''
         run: |
           echo "Generating music..."
@@ -173,7 +173,7 @@ jobs:
 
       # ─── Ensure mix.wav exists (fallback: create silence) ─────────────
       - name: Ensure mix.wav exists
-        working-directory: ${{ env.LIB }}
+        working-directory: lemo-opuscar
         run: |
           if [ ! -f "$FILM_PATH/mix.wav" ]; then
             echo "No mix.wav found, creating silent audio..."
@@ -192,7 +192,7 @@ jobs:
 
       # ─── Render video frames → MP4 ─────────────────────────────────────
       - name: Render video (Playwright)
-        working-directory: ${{ env.LIB }}
+        working-directory: lemo-opuscar
         env:
           LEMO_ANGLE: swiftshader
         run: |
@@ -206,7 +206,7 @@ jobs:
 
       # ─── Run readcheck (optional) ──────────────────────────────────────
       - name: Reading-time check
-        working-directory: ${{ env.LIB }}
+        working-directory: lemo-opuscar
         if: hashFiles('${{ env.FILM_PATH }}/index.html') != ''
         continue-on-error: true
         run: |
@@ -214,7 +214,7 @@ jobs:
 
       # ─── Export events (for SRT) ──────────────────────────────────────
       - name: Export events
-        working-directory: ${{ env.LIB }}
+        working-directory: lemo-opuscar
         if: hashFiles('${{ env.FILM_PATH }}/index.html') != ''
         continue-on-error: true
         run: |
@@ -222,7 +222,7 @@ jobs:
 
       # ─── Generate SRT from cues ───────────────────────────────────────
       - name: Generate SRT subtitles
-        working-directory: ${{ env.LIB }}
+        working-directory: lemo-opuscar
         if: hashFiles('${{ env.FILM_PATH }}/cues.json') != ''
         run: |
           .venv/bin/python core/render/srt.py "$FILM_PATH/cues.json" "$FILM_PATH/subtitles.srt"
@@ -230,7 +230,7 @@ jobs:
 
       # ─── Mux video + audio → final MP4 ────────────────────────────────
       - name: Mux final film
-        working-directory: ${{ env.LIB }}
+        working-directory: lemo-opuscar
         run: |
           echo "Muxing video + audio..."
           sh core/render/mux.sh \
@@ -243,7 +243,7 @@ jobs:
 
       # ─── Generate poster ───────────────────────────────────────────────
       - name: Generate poster frame
-        working-directory: ${{ env.LIB }}
+        working-directory: lemo-opuscar
         run: |
           ffmpeg -y -loglevel error -i "$FILM_PATH/${{ github.event.repository.name }}.mp4" \
             -vf "select=eq(n\,0)" -frames:v 1 "$FILM_PATH/poster.jpg"
