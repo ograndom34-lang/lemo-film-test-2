@@ -30,13 +30,20 @@ def osc(freq, length, wave='sine', fm=None):
     return y
 
 def adsr(length, attack=0.01, decay=0.1, sustain=0.7, release=0.2):
-    """ADSR envelope"""
+    """ADSR envelope - guaranteed to return exactly length*SR samples"""
     n = int(length * SR)
     a = int(attack * SR)
     d = int(decay * SR)
     r = int(release * SR)
+    # Ensure a+d+r <= n, adjust if needed
+    total_adr = a + d + r
+    if total_adr > n:
+        # Proportionally reduce
+        scale = n / total_adr
+        a = int(a * scale)
+        d = int(d * scale)
+        r = int(r * scale)
     s = n - a - d - r
-    if s < 0: s = 0
     env = np.zeros(n)
     if a > 0: env[:a] = np.linspace(0, 1, a)
     if d > 0: env[a:a+d] = np.linspace(1, sustain, d)
