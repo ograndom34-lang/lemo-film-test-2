@@ -1,6 +1,8 @@
-name: Render Lemo-Opuscar Film
+name: Render Lemo-Opuscar Film (render only)
 
-# Force workflow re-registration
+# This workflow ONLY renders video frames and muxes.
+# Voice, music, and all generation must be done locally before push.
+
 "on":
   workflow_dispatch:
     inputs:
@@ -79,16 +81,6 @@ jobs:
           restore-keys: |
             node-${{ runner.os }}-
 
-      # ─── Cache Python venv ─────────────────────────────────────────────
-      - name: Cache Python venv
-        uses: actions/cache@v4
-        id: cache-venv
-        with:
-          path: lemo-opuscar/.venv
-          key: venv-${{ runner.os }}-${{ hashFiles('lemo-opuscar/requirements.txt') }}-${{ hashFiles('lemo-opuscar/requirements-voice.txt') }}-${{ hashFiles('lemo-opuscar/requirements-music.txt') }}
-          restore-keys: |
-            venv-${{ runner.os }}-
-
       # ─── Cache Playwright browsers ─────────────────────────────────────
       - name: Cache Playwright browsers
         uses: actions/cache@v4
@@ -105,42 +97,19 @@ jobs:
         with:
           node-version: '20'
 
-      # ─── Setup Python ──────────────────────────────────────────────────
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-
       # ─── Install Node deps ─────────────────────────────────────────────
       - name: Install Node dependencies
         working-directory: lemo-opuscar
         if: steps.cache-node.outputs.cache-hit != 'true'
         run: npm ci --prefer-offline --no-audit
 
-      # ─── Create Python venv & install deps ─────────────────────────────
-      - name: Create venv & install Python deps
-        working-directory: lemo-opuscar
-        if: steps.cache-venv.outputs.cache-hit != 'true'
-        run: |
-          python -m venv .venv
-          .venv/bin/pip install --upgrade pip
-          .venv/bin/pip install -r requirements.txt
-          .venv/bin/pip install -r requirements-voice.txt
-          .venv/bin/pip install -r requirements-music.txt
-
-      # ─── Install Playwright Python package ───────────────────────────────
-      - name: Install Playwright Python package
-        working-directory: lemo-opuscar
-        run: .venv/bin/pip install playwright
-      # ─── Fetch Kokoro voice model ─────────────────────────────────────
-      - name: Fetch Kokoro voice model
-        working-directory: lemo-opuscar
-        run: sh tools/fetch.sh voice
       # ─── Install Playwright browsers ──────────────────────────────────
       - name: Install Playwright browsers
         working-directory: lemo-opuscar
         if: steps.cache-pw.outputs.cache-hit != 'true'
-        run: .venv/bin/python -m playwright install --with-deps chromium-headless-shell
+        run: |
+          .venv/bin/pip install playwright
+          .venv/bin/python -m playwright install --with-deps chromium-headless-shell
 
       # ─── Verify film folder exists ────────────────────────────────────
       - name: Verify film folder
@@ -148,52 +117,18 @@ jobs:
         run: |
           if [ ! -d "$FILM_PATH" ]; then
             echo "Film folder not found: $FILM_PATH"
-            echo "Available films:"
-            find films -mindepth 1 -maxdepth 1 -type d 2>/dev/null | head -20
             exit 1
           fi
-          echo "Film folder: $FILM_PATH"
-          ls -la "$FILM_PATH"
-
-      # ─── Generate voice (Kokoro) ──────────────────────────────────────
-      - name: Generate voice (Kokoro TTS)
-        working-directory: lemo-opuscar
-        if: hashFiles('${{ env.FILM_PATH }}/lines.json') != ''
-        run: |
-          echo "Generating voice from lines.json..."
-          .venv/bin/python core/tts/tts.py "$FILM_PATH/lines.json" "$FILM_PATH/voice"
-          ls -la "$FILM_PATH/voice"
-
-      # ─── Generate music ────────────────────────────────────────────────
-      - name: Generate music & foley
-        working-directory: lemo-opuscar
-        if: hashFiles('${{ env.FILM_PATH }}/music/score.py') != ''
-        env:
-          PYTHONPATH: ${{ env.LIB }}/core/audio
-        run: |
-          echo "Generating music..."
-          cd "$FILM_PATH"
-          "$LIB/.venv/bin/python" music/score.py
-          ls -la mix.wav 2>/dev/null || echo "No mix.wav produced (score.py must create it)"
-
-      # ─── Ensure mix.wav exists (fallback: create silence) ─────────────
-      - name: Ensure mix.wav exists
-        working-directory: lemo-opuscar
-        run: |
           if [ ! -f "$FILM_PATH/mix.wav" ]; then
-            echo "No mix.wav found, creating silent audio..."
-            .venv/bin/python -c "
-              import soundfile as sf
-              import numpy as np
-              import sys
-              sys.path.insert(0, '\$LIB/core/render')
-              from video import probe_duration
-              # Can't probe video yet, make 60s silence as fallback
-              sr = 48000
-              dur = 60
-              sf.write('\$FILM_PATH/mix.wav', np.zeros(int(sr * dur)), sr)
-            "
+            echo "mix.wav not found in $FILM_PATH - generate locally first!"
+            exit 1
           fi
+          if [ ! -f "$FILM_PATH/index.html" ]; then
+            echo "index.html not found in $FILM_PATH"
+            exit 1
+          fi
+          echo "Film folder OK: $FILM_PATH"
+          ls -la "$FILM_PATH"
 
       # ─── Render video frames → MP4 ─────────────────────────────────────
       - name: Render video (Playwright)
@@ -274,11 +209,11 @@ jobs:
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "| Item | Value |" >> $GITHUB_STEP_SUMMARY
           echo "|------|-------|" >> $GITHUB_STEP_SUMMARY
-          echo "| Film | ${{ env.FILM_PATH }} |" >> $GITHUB_STEP_SUMMARY
-          echo "| Style | ${{ env.STYLE }} |" >> $GITHUB_STEP_SUMMARY
-          echo "| FPS | ${{ env.FPS }} |" >> $GITHUB_STEP_SUMMARY
-          echo "| Size | ${{ env.SIZE }} |" >> $GITHUB_STEP_SUMMARY
-          echo "| Grain | ${{ env.GRAIN }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Film | $FILM_PATH |" >> $GITHUB_STEP_SUMMARY
+          echo "| Style | ${STYLE:-auto-detect} |" >> $GITHUB_STEP_SUMMARY
+          echo "| FPS | $FPS |" >> $GITHUB_STEP_SUMMARY
+          echo "| Size | $SIZE |" >> $GITHUB_STEP_SUMMARY
+          echo "| Grain | $GRAIN |" >> $GITHUB_STEP_SUMMARY
           echo "| MP4 | \`${{ github.event.repository.name }}.mp4\` |" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "Download from **Artifacts** (right sidebar) → \`film-${{ github.run_id }}\`" >> $GITHUB_STEP_SUMMARY
