@@ -173,19 +173,18 @@ def main():
         add(out, fm_epiano(1046.5, beat * 0.5, velocity=0.6), t, gain=0.2, pan=0.4)
         add(out, fm_epiano(1318.5, beat * 0.5, velocity=0.5), t, gain=0.18, pan=-0.4)
         add(out, fm_epiano(1046.5, beat * 0.5, velocity=0.6), t + 0.1, gain=0.2, pan=0.4)
-        add(out[:, 1], fm_epiano(1318.5, beat * 0.5, velocity=0.5), t + 0.1, gain=0.18, pan=-0.4)
+        add(out, fm_epiano(1318.5, beat * 0.5, velocity=0.5), t + 0.1, gain=0.18, pan=-0.4)
 
     # Foley layer
     # Chopstick clicks
-    add(out, click(0.02, 2000), 1.2, gain=0.5, pan=-0.3)
-    add(out[:, 1], click(0.02, 2000), 1.2, gain=0.5, pan=-0.3)
-    add(out, click(0.015, 2200), 1.8, gain=0.4, pan=0.2)
-    add(out, click(0.02, 1800), 2.4, gain=0.5, pan=-0.2)
+    add(out, click(pitch=2000, v=1.0), 1.2, gain=0.5, pan=-0.3)
+    add(out, click(pitch=2200, v=1.0), 1.8, gain=0.4, pan=0.2)
+    add(out, click(pitch=1800, v=1.0), 2.4, gain=0.5, pan=-0.2)
 
     # Bowl clinks
-    add(out, ding(0.15, 800), 1.25, gain=0.3, pan=-0.4)
-    add(out, ding(0.12, 900), 1.85, gain=0.25, pan=0.3)
-    add(out, ding(0.1, 850), 2.45, gain=0.3, pan=-0.3)
+    add(out, ding(v=0.8), 1.25, gain=0.3, pan=-0.4)
+    add(out, ding(v=0.7), 1.85, gain=0.25, pan=0.3)
+    add(out, ding(v=0.6), 2.45, gain=0.3, pan=-0.3)
 
     # Slurp
     slurp_noise = np.random.randn(int(0.3 * SR)) * np.exp(-np.linspace(0, 5, int(0.3 * SR)))
@@ -201,9 +200,11 @@ def main():
     room = np.apply_along_axis(lambda x: np.convolve(x, np.ones(1000)/1000, mode='same'), 0, room)
     out += room
 
-    # Mix
-    out = compress(out, SR, threshold=-12, ratio=3, attack=0.01, release=0.1)
-    out = limit(out, SR, ceiling=-1.0)
+    # Mix - apply per channel for stereo
+    out[:, 0] = compress(out[:, 0], thr=0.25, ratio=3.5, att=0.004, rel=0.08)
+    out[:, 1] = compress(out[:, 1], thr=0.25, ratio=3.5, att=0.004, rel=0.08)
+    out[:, 0] = limit(out[:, 0], ceil=0.9, look=0.005)
+    out[:, 1] = limit(out[:, 1], ceil=0.9, look=0.005)
     out = out * 0.9
 
     sf.write('mix.wav', out, SR)
