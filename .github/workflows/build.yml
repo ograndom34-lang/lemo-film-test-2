@@ -40,8 +40,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  LIB: ${{ github.workspace }}
-  FILM_PATH: ${{ github.event.inputs.film_path }}
+  LIB: ${{ github.workspace }}/lemo-opuscar
+  FILM_PATH: ${{ github.workspace }}/${{ github.event.inputs.film_path }}
   STYLE: ${{ github.event.inputs.style }}
   FPS: ${{ github.event.inputs.fps }}
   SIZE: ${{ github.event.inputs.size }}
@@ -55,12 +55,20 @@ jobs:
     defaults:
       run:
         shell: bash
-        working-directory: ${{ github.workspace }}
+        working-directory: ${{ env.LIB }}
 
     steps:
-      # ─── Checkout ──────────────────────────────────────────────────────
+      # ─── Checkout this repo (film + workflow) ──────────────────────────
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      # ─── Clone Lemo-Opuscar library ────────────────────────────────────
+      - name: Clone Lemo-Opuscar library
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/lemomo-ai/lemo-opuscar.git lemo-opuscar
+          cd lemo-opuscar
+          git sparse-checkout set --no-cone '/*' '!/styles/*/demo/' '!/styleboard/' '!/docs/readme/' '!/docs/cover.jpg' '!/styles/*/poster.jpg'
+          echo "LIB=$(pwd)" >> $GITHUB_ENV
 
       # ─── Cache Node modules ────────────────────────────────────────────
       - name: Cache node_modules
