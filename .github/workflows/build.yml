@@ -97,6 +97,22 @@ jobs:
         with:
           node-version: '20'
 
+      # ─── Setup Python ──────────────────────────────────────────────────
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      # ─── Create Python venv & install deps ─────────────────────────────
+      - name: Create venv & install Python deps
+        working-directory: lemo-opuscar
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install --upgrade pip
+          .venv/bin/pip install -r requirements.txt
+          .venv/bin/pip install -r requirements-voice.txt
+          .venv/bin/pip install -r requirements-music.txt
+
       # ─── Install Node deps ─────────────────────────────────────────────
       - name: Install Node dependencies
         working-directory: lemo-opuscar
