@@ -6,7 +6,7 @@ import sys
 sys.path.insert(0, '../../core/audio')
 import numpy as np
 import soundfile as sf
-from sampler import Sampler, credits
+from sampler import Inst as Sampler, credits
 from sfx import click, whoosh, thump, ding, compress, limit, add
 
 SR = 48000
