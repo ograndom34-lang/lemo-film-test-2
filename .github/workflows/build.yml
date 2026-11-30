@@ -72,7 +72,6 @@ jobs:
         uses: actions/cache@v4
         id: cache-node
         with:
-          working-directory: lemo-opuscar
           path: |
             lemo-opuscar/node_modules
             lemo-opuscar/package-lock.json
@@ -85,7 +84,6 @@ jobs:
         uses: actions/cache@v4
         id: cache-venv
         with:
-          working-directory: lemo-opuscar
           path: lemo-opuscar/.venv
           key: venv-${{ runner.os }}-${{ hashFiles('lemo-opuscar/requirements.txt') }}-${{ hashFiles('lemo-opuscar/requirements-voice.txt') }}-${{ hashFiles('lemo-opuscar/requirements-music.txt') }}
           restore-keys: |
@@ -96,7 +94,6 @@ jobs:
         uses: actions/cache@v4
         id: cache-pw
         with:
-          working-directory: lemo-opuscar
           path: ~/.cache/ms-playwright
           key: pw-${{ runner.os }}-v1243
           restore-keys: |
