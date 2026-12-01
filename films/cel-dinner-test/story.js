@@ -1,7 +1,14 @@
 // Story / timing for 5s family dinner
 export const DUR = 5;
-export const BEAT = 60 / 120; // 120 BPM
-export const bar = (b) => b * BEAT * 4; // 4 beats per bar
+export const BPM = 120;
+export const BEAT = 60 / BPM;
+export const BAR = BEAT * 4;
+export const bar = (b) => b * BAR;
+export const beat = (b) => b * BEAT;
+
+// Limited animation: characters at 12fps (on twos), blinks/lip flaps at 8fps (on threes)
+export const q12 = t => Math.floor(t * 12 + 1e-6) / 12;
+export const q8 = t => Math.floor(t * 8 + 1e-6) / 8;
 
 export const T = {
   play: 0,
