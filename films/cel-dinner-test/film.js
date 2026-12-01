@@ -1,10 +1,10 @@
 // Family Dinner - 5s 80s Cel Anime test
-import { W, H, canvas, path, cel, ribbon, flutter, hex, mix, rgba, rng, hash, airbrush, vgrad, LWK } from '../../styles/cel-anime-80s/demo/cel.js';
-import { makePost } from '../../styles/cel-anime-80s/demo/post.js';
+import { W, H, canvas, path, cel, ribbon, flutter, hex, mix, rgba, rng, hash, airbrush, vgrad, LWK } from './cel.js';
+import { makePost } from './post.js';
 import { shotAt, bar, BEAT, T, DUR, SHOTS, VO } from './story.js';
 import * as BG from './bg.js';
 import * as SC from './scenes.js';
-import { hud, subSpans } from '../../styles/cel-anime-80s/demo/hud.js';
+import { hud, subSpans } from './hud.js';
 
 const qs = new URLSearchParams(location.search);
 const [sc, g] = canvas(W, H);
