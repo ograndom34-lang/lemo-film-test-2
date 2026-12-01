@@ -155,11 +155,11 @@ jobs:
         working-directory: ${{ env.FILM_PATH }}
         run: |
           cat > caption.txt << 'EOF'
-VOLCANO: TOKYO — Part 1. You're on a fire escape as Mount Fuji erupts. Jay says bunker. Rina says roof. The helo's here but the plume's rising. What do you do?
+VOLCANO: TOKYO -- Part 1. You're on a fire escape as Mount Fuji erupts. Jay says bunker. Rina says roof. The helo's here but the plume's rising. What do you do?
 
-Comment BUNKER or BUILDING ↓
+Comment BUNKER or BUILDING
 
-\#VolcanoTokyo \#Survival \#InteractiveStory \#Part1 \#ChooseYourPath
+#VolcanoTokyo #Survival #InteractiveStory #Part1 #ChooseYourPath
 EOF
           cat caption.txt
 
@@ -167,21 +167,21 @@ EOF
         working-directory: ${{ env.FILM_PATH }}
         run: |
           cat > next.md << 'EOF'
-\# Next Part Outlines
+# Next Part Outlines
 
-\## If BUNKER wins:
-1. **Hook (0–2s)**: You drop into stairwell, Jay seals hatch above. Red emergency lights.
-2. **Escalation (2–12s)**: Descend — water rising fast. Rina: "Magma's following the fault line!"
-3. **Worst (12–22s)**: Flooded corridor. Debris pins Jay's leg. You choose: **FREE HIM** / **PUSH ON**.
-4. **Survival (22–34s)**: Deep rumble. Steel door ahead: "SHELTER A". Rina: "It's rated for pyroclastic!"
-5. **Cliffhanger (34–40s)**: Door jams halfway. Ash pours through gap. **CHOICE: SHOULDER IT / FIND ANOTHER WAY**.
+## If BUNKER wins:
+1. **Hook (0-2s)**: You drop into stairwell, Jay seals hatch above. Red emergency lights.
+2. **Escalation (2-12s)**: Descend -- water rising fast. Rina: "Magma's following the fault line!"
+3. **Worst (12-22s)**: Flooded corridor. Debris pins Jay's leg. You choose: **FREE HIM** / **PUSH ON**.
+4. **Survival (22-34s)**: Deep rumble. Steel door ahead: "SHELTER A". Rina: "It's rated for pyroclastic!"
+5. **Cliffhanger (34-40s)**: Door jams halfway. Ash pours through gap. **CHOICE: SHOULDER IT / FIND ANOTHER WAY**.
 
-\## If BUILDING wins:
-1. **Hook (0–2s)**: You swing onto rope, helo banks hard. Jay still on roof!
-2. **Escalation (2–12s)**: Climb rope, downwash brutal. Rina in helo: "Jay didn't make it!"
-3. **Worst (12–22s)**: Helo hits turbulence, you SLIP, dangling by one hand over Tokyo.
-4. **Survival (22–34s)**: Rina leans out, grabs wrist. "GOT YOU!" But rotor strikes tower.
-5. **Cliffhanger (34–40s)**: Helo spiraling. You're hauled in but Jay's on roof waving. **CHOICE: GO BACK / STAY**.
+## If BUILDING wins:
+1. **Hook (0-2s)**: You swing onto rope, helo banks hard. Jay still on roof!
+2. **Escalation (2-12s)**: Climb rope, downwash brutal. Rina in helo: "Jay didn't make it!"
+3. **Worst (12-22s)**: Helo hits turbulence, you SLIP, dangling by one hand over Tokyo.
+4. **Survival (22-34s)**: Rina leans out, grabs wrist. "GOT YOU!" But rotor strikes tower.
+5. **Cliffhanger (34-40s)**: Helo spiraling. You're hauled in but Jay's on roof waving. **CHOICE: GO BACK / STAY**.
 EOF
           cat next.md
 
@@ -211,6 +211,6 @@ EOF
           echo "| Resolution | 1080x1920 |" >> $GITHUB_STEP_SUMMARY
           echo "| MP4 | \`volcano-tokyo-part1.mp4\` |" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "Download from **Artifacts** (right sidebar) → \`volcano-tokyo-part1-${{ github.run_id }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "Download from **Artifacts** (right sidebar) -> \`volcano-tokyo-part1-${{ github.run_id }}\`" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "**Choices for Part 2:** BUNKER OR BUILDING" >> $GITHUB_STEP_SUMMARY
