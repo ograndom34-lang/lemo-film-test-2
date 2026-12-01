@@ -1,0 +1,216 @@
+name: Render Volcano Tokyo Part 1
+
+on:
+  workflow_dispatch:
+    inputs:
+      part:
+        description: 'Part number'
+        required: false
+        default: '1'
+        type: string
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: volcano-tokyo-${{ github.ref }}-${{ github.event.inputs.part }}
+  cancel-in-progress: true
+
+env:
+  FILM_PATH: ${{ github.workspace }}/films/volcano-tokyo-part1
+  FPS: 30
+  SIZE: 1080x1920
+
+jobs:
+  render:
+    name: Render Part ${{ github.event.inputs.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Cache node_modules
+        uses: actions/cache@v4
+        id: cache-node
+        with:
+          path: |
+            films/volcano-tokyo-part1/node_modules
+            films/volcano-tokyo-part1/package-lock.json
+          key: node-${{ runner.os }}-${{ hashFiles('films/volcano-tokyo-part1/package-lock.json') }}
+          restore-keys: |
+            node-${{ runner.os }}-
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        id: cache-pw
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-v1243
+          restore-keys: |
+            pw-${{ runner.os }}-
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Create venv & install Python deps
+        working-directory: films/volcano-tokyo-part1
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install --upgrade pip
+          .venv/bin/pip install numpy kokoro-onnx
+
+      - name: Install Node dependencies
+        working-directory: films/volcano-tokyo-part1
+        if: steps.cache-node.outputs.cache-hit != 'true'
+        run: npm ci --prefer-offline --no-audit
+
+      - name: Install Playwright browsers
+        working-directory: films/volcano-tokyo-part1
+        run: |
+          .venv/bin/pip install playwright==1.63.0
+          .venv/bin/python -m playwright install --with-deps chromium-headless-shell
+
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          ffmpeg -version
+
+      - name: Verify film folder
+        working-directory: ${{ github.workspace }}
+        run: |
+          if [ ! -d "$FILM_PATH" ]; then
+            echo "Film folder not found: $FILM_PATH"
+            exit 1
+          fi
+          if [ ! -f "$FILM_PATH/index.html" ]; then
+            echo "index.html not found in $FILM_PATH"
+            exit 1
+          fi
+          echo "Film folder OK: $FILM_PATH"
+          ls -la "$FILM_PATH"
+
+      - name: Generate voice lines
+        working-directory: ${{ env.FILM_PATH }}
+        run: |
+          python audio.py
+          ls -la voices/
+
+      - name: Render video (Playwright)
+        working-directory: ${{ env.FILM_PATH }}
+        env:
+          DISPLAY: ':99'
+        run: |
+          Xvfb :99 -screen 0 1080x1920x24 &
+          export DISPLAY=:99
+          sleep 2
+          node render.js
+          ls -lh part1.mp4
+
+      - name: Generate SRT subtitles
+        working-directory: ${{ env.FILM_PATH }}
+        run: |
+          python srt.py cues.json subtitles.srt
+          ls -lh subtitles.srt
+
+      - name: Mix audio
+        working-directory: ${{ env.FILM_PATH }}
+        run: |
+          python mix.py
+          ls -lh mix.wav
+
+      - name: Mux final film
+        working-directory: ${{ env.FILM_PATH }}
+        run: |
+          ffmpeg -y -loglevel error -i part1.mp4 -i mix.wav \
+            -c:v copy -c:a aac -b:a 128k \
+            -af "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=summary" \
+            -shortest volcano-tokyo-part1.mp4
+          ls -lh volcano-tokyo-part1.mp4
+
+      - name: Generate poster frame
+        working-directory: ${{ env.FILM_PATH }}
+        run: |
+          ffmpeg -y -loglevel error -i volcano-tokyo-part1.mp4 \
+            -vf "select=eq(n\,0)" -frames:v 1 poster.jpg
+          ls -lh poster.jpg
+
+      - name: Generate cover
+        working-directory: ${{ env.FILM_PATH }}
+        run: |
+          ffmpeg -y -loglevel error -i volcano-tokyo-part1.mp4 \
+            -vf "select=eq(n\,120)" -frames:v 1 cover.png
+          ls -lh cover.png
+
+      - name: Generate caption
+        working-directory: ${{ env.FILM_PATH }}
+        run: |
+          cat > caption.txt << 'EOF'
+VOLCANO: TOKYO — Part 1. You're on a fire escape as Mount Fuji erupts. Jay says bunker. Rina says roof. The helo's here but the plume's rising. What do you do?
+
+Comment BUNKER or BUILDING ↓
+
+\#VolcanoTokyo \#Survival \#InteractiveStory \#Part1 \#ChooseYourPath
+EOF
+          cat caption.txt
+
+      - name: Generate next.md
+        working-directory: ${{ env.FILM_PATH }}
+        run: |
+          cat > next.md << 'EOF'
+\# Next Part Outlines
+
+\## If BUNKER wins:
+1. **Hook (0–2s)**: You drop into stairwell, Jay seals hatch above. Red emergency lights.
+2. **Escalation (2–12s)**: Descend — water rising fast. Rina: "Magma's following the fault line!"
+3. **Worst (12–22s)**: Flooded corridor. Debris pins Jay's leg. You choose: **FREE HIM** / **PUSH ON**.
+4. **Survival (22–34s)**: Deep rumble. Steel door ahead: "SHELTER A". Rina: "It's rated for pyroclastic!"
+5. **Cliffhanger (34–40s)**: Door jams halfway. Ash pours through gap. **CHOICE: SHOULDER IT / FIND ANOTHER WAY**.
+
+\## If BUILDING wins:
+1. **Hook (0–2s)**: You swing onto rope, helo banks hard. Jay still on roof!
+2. **Escalation (2–12s)**: Climb rope, downwash brutal. Rina in helo: "Jay didn't make it!"
+3. **Worst (12–22s)**: Helo hits turbulence, you SLIP, dangling by one hand over Tokyo.
+4. **Survival (22–34s)**: Rina leans out, grabs wrist. "GOT YOU!" But rotor strikes tower.
+5. **Cliffhanger (34–40s)**: Helo spiraling. You're hauled in but Jay's on roof waving. **CHOICE: GO BACK / STAY**.
+EOF
+          cat next.md
+
+      - name: Upload film artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: volcano-tokyo-part1-${{ github.run_id }}
+          path: |
+            ${{ env.FILM_PATH }}/volcano-tokyo-part1.mp4
+            ${{ env.FILM_PATH }}/poster.jpg
+            ${{ env.FILM_PATH }}/cover.png
+            ${{ env.FILM_PATH }}/subtitles.srt
+            ${{ env.FILM_PATH }}/mix.wav
+            ${{ env.FILM_PATH }}/caption.txt
+            ${{ env.FILM_PATH }}/next.md
+          retention-days: 30
+
+      - name: Build summary
+        run: |
+          echo "## Volcano Tokyo Part 1 Render Complete" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Item | Value |" >> $GITHUB_STEP_SUMMARY
+          echo "|------|-------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Film | volcano-tokyo-part1 |" >> $GITHUB_STEP_SUMMARY
+          echo "| Duration | 42s |" >> $GITHUB_STEP_SUMMARY
+          echo "| FPS | 30 |" >> $GITHUB_STEP_SUMMARY
+          echo "| Resolution | 1080x1920 |" >> $GITHUB_STEP_SUMMARY
+          echo "| MP4 | \`volcano-tokyo-part1.mp4\` |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Download from **Artifacts** (right sidebar) → \`volcano-tokyo-part1-${{ github.run_id }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Choices for Part 2:** BUNKER 🛡️ OR BUILDING 🏢" >> $GITHUB_STEP_SUMMARY
