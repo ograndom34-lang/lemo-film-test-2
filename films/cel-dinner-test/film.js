@@ -14,8 +14,10 @@ const [ovc, ov] = canvas(W, H);
 
 // Load all fonts used by this style (match demo's main.js) - with timeout to prevent hanging
 async function loadFont(font, text) {
-  try { await Promise.race([document.fonts.load(font, text), new Promise((_, r) => setTimeout(() => r(new Error('font load timeout')), 5000))]); }
-  catch (e) { console.warn('Font load failed:', font, e.message); }
+  await Promise.race([
+    document.fonts.load(font, text).catch(() => {}),
+    new Promise(r => setTimeout(r, 5000))
+  ]);
 }
 await loadFont('60px "Dela Gothic One"', '喫茶ホテルラーメンカラオケ薬局洋菓子ネオン書店中華ビデオシティ・ライツ');
 await loadFont('italic 800 56px Kanit');
