@@ -1,6 +1,6 @@
 // Scene functions for family dinner shots
-import { canvas, cel, path, ribbon, flutter, hex, mix, rgba, airbrush, vgrad, LWK, hash } from '../../styles/cel-anime-80s/demo/cel.js';
-import { head80, drawHair, drawEyes, drawMouth, drawEyebrows } from '../../styles/cel-anime-80s/demo/head80.js';
+import { canvas, cel, path, ribbon, flutter, hex, mix, rgba, airbrush, vgrad, LWK, hash } from './cel.js';
+// import { head80, drawHair, drawEyes, drawMouth, drawEyebrows } from '../../styles/cel-anime-80s/demo/head80.js';
 
 // Simple character sprite (boy)
 function drawBoy(g, x, y, scale, t, expression = 'neutral', mouthOpen = 0) {

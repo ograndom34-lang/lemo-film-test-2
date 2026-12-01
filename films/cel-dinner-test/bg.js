@@ -1,5 +1,5 @@
 // Background plates for family dinner
-import { canvas, vgrad, airbrush, cel, path, hex, mix, rgba, hash } from '../../styles/cel-anime-80s/demo/cel.js';
+import { canvas, vgrad, airbrush, cel, path, hex, mix, rgba, hash } from './cel.js';
 
 export function diningRoomNight(w = 3200, h = 1080) {
   const [c, g] = canvas(w, h);
