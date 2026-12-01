@@ -12,6 +12,10 @@ const [gc, e] = canvas(W, H);
 const post = makePost(document.getElementById('gl'));
 const [ovc, ov] = canvas(W, H);
 
+// Load all fonts used by this style (match demo's main.js)
+await document.fonts.load('60px "Dela Gothic One"', '喫茶ホテルラーメンカラオケ薬局洋菓子ネオン書店中華ビデオシティ・ライツ');
+await document.fonts.load('italic 800 56px Kanit');
+await document.fonts.load('italic 900 56px Kanit');
 await document.fonts.load('500 40px "Barlow SC"');
 await document.fonts.load('600 40px "Barlow SC"');
 await document.fonts.load('700 40px "Barlow SC"');
