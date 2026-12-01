@@ -16,11 +16,15 @@ export const T = {
   end: DUR
 };
 
+// Shot timing per TREATMENT.md:
+// 0.0-1.5s: Establish (crane down)
+// 1.5-4.0s: Close-up boy eating (2.5s - KEY SHOT)
+// 4.0-5.0s: Family wide + endcard (1.0s)
 export const SHOTS = [
   [0.0, 1.5, 'establish'],
-  [1.5, 2.5, 'closeup_boy'],
-  [2.5, 4.0, 'family_wide'],
-  [4.0, 5.0, 'endcard']
+  [1.5, 4.0, 'closeup_boy'],
+  [4.0, 5.0, 'family_wide'],
+  [4.0, 5.0, 'endcard']  // overlaps with family_wide
 ];
 
 export function shotAt(t) {
