@@ -213,4 +213,4 @@ EOF
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "Download from **Artifacts** (right sidebar) → \`volcano-tokyo-part1-${{ github.run_id }}\`" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "**Choices for Part 2:** BUNKER 🛡️ OR BUILDING 🏢" >> $GITHUB_STEP_SUMMARY
+          echo "**Choices for Part 2:** BUNKER OR BUILDING" >> $GITHUB_STEP_SUMMARY
