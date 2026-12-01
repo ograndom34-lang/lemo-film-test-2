@@ -1,0 +1,17 @@
+{
+  "name": "volcano-tokyo-part1",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "render": "node render.js",
+    "still": "node still.js",
+    "audio": "python audio.py",
+    "mix": "python mix.py",
+    "srt": "python srt.py"
+  },
+  "dependencies": {
+    "three": "0.160.0",
+    "playwright-core": "1.63.0"
+  }
+}

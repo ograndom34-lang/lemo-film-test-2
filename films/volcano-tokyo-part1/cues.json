@@ -1,0 +1,12 @@
+[
+  {"t0": 0.5, "t1": 2.0, "text": "MOVE!"},
+  {"t0": 2.0, "t1": 4.0, "text": "HATCH IS CLEAR!"},
+  {"t0": 5.5, "t1": 8.0, "text": "PYROCLASTIC FLOW IN 90 SECONDS!"},
+  {"t0": 8.0, "t1": 10.0, "text": "IT'S JAMMED!"},
+  {"t0": 12.0, "t1": 13.5, "text": "WHOA—!"},
+  {"t0": 22.0, "t1": 24.0, "text": "WE GO DOWN — BUNKER!"},
+  {"t0": 22.5, "t1": 24.5, "text": "ROOF — HELICOPTER!"},
+  {"t0": 26.0, "t1": 28.0, "text": "ONE PASS — GRAB IT!"},
+  {"t0": 30.0, "t1": 32.0, "text": "ANOTHER WAVE COMING!"},
+  {"t0": 38.0, "t1": 40.0, "text": "HOLD ON!"}
+]

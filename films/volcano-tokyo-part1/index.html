@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Volcano Tokyo - Part 1</title>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "/node_modules/three/build/three.module.js",
+      "three/": "/node_modules/three/"
+    }
+  }
+  </script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
+    canvas { display: block; width: 100%; height: 100%; }
+    #ui { position: fixed; top: 10px; left: 10px; color: white; font-family: monospace; z-index: 100; pointer-events: none; }
+    #timeDisplay { font-size: 18px; }
+  </style>
+</head>
+<body>
+  <div id="ui">
+    <div id="timeDisplay">Time: 0.00s</div>
+  </div>
+  <canvas id="gl"></canvas>
+  <script type="module">
+    import { init, seek } from './src/scene.js';
+
+    const canvas = document.getElementById('gl');
+    const timeDisplay = document.getElementById('timeDisplay');
+
+    // URL parameter for time: ?t=5.5
+    const params = new URLSearchParams(window.location.search);
+    const initialTime = parseFloat(params.get('t')) || 0;
+
+    let currentTime = initialTime;
+    let isPlaying = false;
+    let lastTime = 0;
+
+    async function main() {
+      await init();
+      console.log('Scene initialized');
+
+      // Handle keyboard controls
+      document.addEventListener('keydown', (e) => {
+        switch (e.code) {
+          case 'Space':
+            e.preventDefault();
+            isPlaying = !isPlaying;
+            break;
+          case 'ArrowLeft':
+            currentTime = Math.max(0, currentTime - 0.1);
+            break;
+          case 'ArrowRight':
+            currentTime = Math.min(42, currentTime + 0.1);
+            break;
+          case 'KeyR':
+            currentTime = 0;
+            break;
+        }
+      });
+
+      function animate(time) {
+        const delta = (time - lastTime) / 1000;
+        lastTime = time;
+
+        if (isPlaying) {
+          currentTime += delta;
+          if (currentTime > 42) {
+            currentTime = 0;
+          }
+        }
+
+        seek(currentTime);
+        timeDisplay.textContent = `Time: ${currentTime.toFixed(2)}s | ${isPlaying ? 'PLAYING' : 'PAUSED'}`;
+
+        requestAnimationFrame(animate);
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    main().catch(console.error);
+  </script>
+</body>
+</html>
