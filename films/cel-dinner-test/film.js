@@ -1,13 +1,28 @@
-// Family Dinner - 5s 80s Cel Anime test
+// Family Dinner - 5s 80s Cel Anime test (proper style implementation)
 import { W, H, canvas, path, cel, ribbon, flutter, hex, mix, rgba, rng, hash, airbrush, vgrad, LWK } from './cel.js';
 import { makePost } from './post.js';
 import { shotAt, bar, BEAT, T, DUR, SHOTS, VO } from './story.js';
-import * as BG from './bg.js';
-import * as SC from './scenes.js';
+import { head80, EXPR } from './head80.js';
+import { PAL } from './pal.js';
+import { rain, speedLines, flare, lamp } from './fx.js';
 import { hud, subSpans } from './hud.js';
 
-// Ensure W/H are globally available for render closure (CI workaround)
+// Ensure W/H are globally available for render closure
 window.W = W; window.H = H;
+
+// Local celLayer (from shots.js) - draws on offscreen canvas, pastes to picture & glow
+const [LC, LG] = canvas(W, H), [MC, MG] = canvas(W, H);
+function celLayer(S, fn, o = {}) {
+  LG.setTransform(1, 0, 0, 1, 0, 0); LG.clearRect(0, 0, W, H); LG.globalAlpha = 1; LG.filter = 'none';
+  fn(LG);
+  S.g.save(); if (o.alpha != null) S.g.globalAlpha = o.alpha; S.g.drawImage(LC, 0, 0); S.g.restore();
+  if (o.occlude !== false) {
+    MG.setTransform(1, 0, 0, 1, 0, 0); MG.globalCompositeOperation = 'source-over'; MG.clearRect(0, 0, W, H); MG.drawImage(LC, 0, 0);
+    MG.globalCompositeOperation = 'source-in'; MG.fillStyle = o.occCol || '#000'; MG.fillRect(0, 0, W, H); MG.globalCompositeOperation = 'source-over';
+    S.e.save(); S.e.globalAlpha = o.occA ?? 1; S.e.drawImage(MC, 0, 0); S.e.restore();
+  }
+  return LC;
+}
 
 const qs = new URLSearchParams(location.search);
 const [sc, g] = canvas(W, H);
@@ -15,7 +30,7 @@ const [gc, e] = canvas(W, H);
 const post = makePost(document.getElementById('gl'));
 const [ovc, ov] = canvas(W, H);
 
-// Load all fonts used by this style (match demo's main.js) - with timeout to prevent hanging
+// Load all fonts used by this style (match demo's main.js) - with timeout
 async function loadFont(font, text) {
   await Promise.race([
     document.fonts.load(font, text).catch(() => {}),
@@ -29,43 +44,253 @@ await loadFont('500 40px "Barlow SC"');
 await loadFont('600 40px "Barlow SC"');
 await loadFont('700 40px "Barlow SC"');
 
+// Color palette from pal.js - using night/warm tones
+const P = PAL.night;
+
+// Pre-rendered background plates
 const A = {};
 {
-  // Simple dining room background plates
+  // Night dining room - dark blue gradient with window glow
   const [c1, g1] = canvas(3200, 1080);
-  vgrad(g1, 0, 0, 3200, 1080, [[0, '#1a1a2e'], [0.5, '#16213e'], [1, '#0f0f23']]);
-  // Window with night city glow
-  for (let i = 0; i < 12; i++) {
-    const x = 200 + i * 250;
-    const y = 100 + (i % 2) * 150;
-    airbrush(g1, x, y, 60, 60, '#ffd700', 0.3, 0.5);
+  vgrad(g1, 0, 0, 3200, 1080, [[0, '#0a0a1a'], [0.5, '#0f0f2a'], [1, '#080818']]);
+  // Window with night city glow (bokeh)
+  const R1 = rng(123);
+  for (let i = 0; i < 16; i++) {
+    const x = 150 + i * 200 + R1() * 80;
+    const y = 80 + (i % 3) * 120 + R1() * 40;
+    const r = 40 + R1() * 60;
+    airbrush(g1, x, y, r, r, ['#ff2a40', '#35e7ff', '#ffd23f', '#b36bff', '#ff5a3c'][i % 5], 0.25, 0.5);
   }
   A.roomNight = c1;
 
+  // Warm dining room - amber/orange tones
   const [c2, g2] = canvas(3200, 1080);
-  vgrad(g2, 0, 0, 3200, 1080, [[0, '#2d1b1b'], [0.5, '#3d2b2b'], [1, '#1a1010']]);
-  for (let i = 0; i < 12; i++) {
-    const x = 200 + i * 250;
-    const y = 100 + (i % 2) * 150;
-    airbrush(g2, x, y, 60, 60, '#ffaa00', 0.4, 0.5);
+  vgrad(g2, 0, 0, 3200, 1080, [[0, '#2a1010'], [0.5, '#3a1a10'], [1, '#1a0808']]);
+  const R2 = rng(456);
+  for (let i = 0; i < 16; i++) {
+    const x = 150 + i * 200 + R2() * 80;
+    const y = 80 + (i % 3) * 120 + R2() * 40;
+    const r = 40 + R2() * 60;
+    airbrush(g2, x, y, r, r, ['#ffaa00', '#ff6a3c', '#ff2a40', '#ffd23f', '#ff8ad8'][i % 5], 0.3, 0.5);
   }
   A.roomWarm = c2;
+
+  // Table surface
+  const [c3, g3] = canvas(2000, 600);
+  vgrad(g3, 0, 0, 2000, 600, [[0, '#3d2817'], [1, '#2a1a0f']]);
+  g3.strokeStyle = '#5d3a1f';
+  g3.lineWidth = 4;
+  g3.beginPath(); g3.moveTo(0, 0); g3.lineTo(2000, 0); g3.stroke();
+  A.table = c3;
 }
 
 const SHOTS_FN = {
-  establish: SC.establish,
-  closeup_boy: SC.closeupBoy,
-  family_wide: SC.familyWide,
-  endcard: SC.endcard
+  establish: drawEstablish,
+  closeup_boy: drawCloseupBoy,
+  family_wide: drawFamilyWide,
+  endcard: drawEndcard
 };
 
 let DURS = {};
 try { const r = await fetch('voice/dur.json'); if (r.ok) DURS = await r.json(); } catch (x) { }
 const SPANS = subSpans(DURS);
 
+// Character definitions using head80 style - use PAL.night as base
+const CHARACTERS = {
+  boy: {
+    ...PAL.night,
+    hair: { ...PAL.night.hair, f: '#1a0f0f', s: '#0a0505', h: '#2a1a1a', l: '#0a0505' },
+    skin: { ...PAL.night.skin, f: '#fdd9b5', s: '#e0b890', h: '#ffe8d0', l: '#8b5a2b' },
+    eye: { ...PAL.night.eye, f: '#4a90d9', s: '#1a2b4a', l: '#2a4a6a', h: '#7ad0ff' },
+    jacket: { ...PAL.night.jacket, f: '#3d2817', s: '#2a1a0f', h: '#4d3827', l: '#2a1a0f' },
+    magenta: { ...PAL.night.magenta, f: '#ff2a40', s: '#8a1a2a', l: '#8a1a2a' },
+    expr: 'smile',
+    look: [0, 0],
+    view: 'q'
+  },
+  mother: {
+    ...PAL.night,
+    hair: { ...PAL.night.hair, f: '#3d2817', s: '#2a1a0f', h: '#4d3827', l: '#2a1a0f' },
+    skin: { ...PAL.night.skin },
+    eye: { ...PAL.night.eye, f: '#8fbc8f', s: '#2a5a2a', l: '#3a6a3a', h: '#a8d0a8' },
+    jacket: { ...PAL.night.jacket, f: '#4a3018', s: '#352010', h: '#5a4028', l: '#3a2a1a' },
+    magenta: { ...PAL.night.magenta, f: '#ff6ad0', s: '#8a3a5a', l: '#8a3a5a' },
+    expr: 'smile',
+    look: [0, 0],
+    view: 'q'
+  },
+  father: {
+    ...PAL.night,
+    hair: { ...PAL.night.hair, f: '#1a1a1a', s: '#0a0a0a', h: '#2a2a2a', l: '#0a0a0a' },
+    skin: { ...PAL.night.skin },
+    eye: { ...PAL.night.eye },
+    jacket: { ...PAL.night.jacket, f: '#1a1a1a', s: '#0a0a0a', h: '#2a2a2a', l: '#0a0a0a' },
+    magenta: { ...PAL.night.magenta },
+    expr: 'neutral',
+    look: [0, 0],
+    view: 'q'
+  }
+};
+
+// Draw a character using head80
+function drawCharacter(g, char, x, y, scale, t, exprOverride, mouthOpen) {
+  g.save();
+  g.translate(x, y);
+  g.scale(scale, scale);
+
+  const expr = exprOverride || char.expr;
+  const P = { ...char };
+
+  head80(g, P, {
+    view: char.view,
+    expr: expr,
+    look: char.look,
+    open: mouthOpen ? 0.8 : undefined,
+    mouth: mouthOpen > 0.5 ? 'talk' : (expr === 'smile' || expr === 'smileopen' ? 'smile' : 'closed'),
+    lid: expr === 'smileopen' ? -0.1 : undefined,
+    ph: (t * 6) % 1,
+    wind: 0.2,
+    ponytail: false,
+    headset: false,
+    body: false,
+    neck: false,
+    detail: true
+  });
+
+  g.restore();
+}
+
+function drawEstablish({ t, lt, u, g, e, A }) {
+  // Pan slowly across the dining room
+  const panX = -400 + u * 800;
+
+  g.save();
+  g.translate(-panX, -100);
+  g.drawImage(A.roomWarm, 0, 0);
+  g.restore();
+
+  // Table in foreground
+  g.save();
+  g.translate(540, 1400);
+  g.scale(1.2, 1.2);
+  drawTable(g, t);
+  g.restore();
+
+  // Family at table (small)
+  drawCharacter(g, CHARACTERS.boy, 540 - 200, 1200, 0.6, t, 'smile', 0);
+  drawCharacter(g, CHARACTERS.mother, 540 + 50, 1180, 0.6, t, 'smile', 0);
+  drawCharacter(g, CHARACTERS.father, 540 + 300, 1200, 0.6, t, 'neutral', 0);
+
+  drawSteam(g, 540, 1300, t);
+}
+
+function drawTable(g, t) {
+  // Table surface
+  vgrad(g, -400, -100, 800, 300, [[0, '#4a3018'], [1, '#352010']]);
+
+  // Bowls with cel shading
+  for (let i = 0; i < 3; i++) {
+    const x = -200 + i * 200;
+    const y = 0;
+    const bowlPts = [[x - 35, y], [x - 30, y - 50], [x + 30, y - 50], [x + 35, y]];
+    cel(g, bowlPts, { f: '#f5f5f5', s: '#ddd', so: [1, 2], h: '#fff', ho: [-1, -2], l: '#aaa', lw: 1.5 });
+    // Rice
+    g.fillStyle = '#fff';
+    g.beginPath(); g.ellipse(x, y - 30, 25, 15, 0, 0, Math.PI * 2); g.fill();
+  }
+
+  // Side dishes
+  const dishPts1 = [[-450, 20], [-440, -30], [-380, -30], [-390, 20]];
+  cel(g, dishPts1, { f: '#8fbc8f', s: '#6b8e6b', so: [1, 2], h: '#a8d0a8', ho: [-1, -2], l: '#4a6a4a', lw: 1.5 });
+  const dishPts2 = [[400, 20], [410, -30], [470, -30], [460, 20]];
+  cel(g, dishPts2, { f: '#c47a5c', s: '#9a5a42', so: [1, 2], h: '#d48a6c', ho: [-1, -2], l: '#7a4a32', lw: 1.5 });
+}
+
+function drawSteam(g, x, y, t) {
+  for (let i = 0; i < 4; i++) {
+    const phase = (t * 0.5 + i * 0.8) % 1;
+    const steamY = y - phase * 80;
+    const steamX = x - 30 + i * 20 + Math.sin(t * 2 + i) * 5;
+    const alpha = (1 - phase) * 0.3;
+    g.fillStyle = rgba('#fff', alpha);
+    g.beginPath();
+    g.ellipse(steamX, steamY, 10 + phase * 15, 20, 0, 0, Math.PI * 2);
+    g.fill();
+  }
+}
+
+function drawCloseupBoy({ t, lt, u, g, e, A }) {
+  vgrad(g, 0, 0, W, H, [[0, '#3d2817'], [1, '#2a1a0f']]);
+
+  const mouthCycle = Math.sin(t * 8) * 0.5 + 0.5;
+  const eating = lt < 0.7;
+  drawCharacter(g, CHARACTERS.boy, 540, 1000, 1.8, t, eating ? 'smileopen' : 'smile', eating ? mouthCycle : 0);
+
+  // Bowl in front
+  g.save();
+  g.translate(540, 1400);
+  const bowlPts = [[-50, 0], [-40, -70], [40, -70], [50, 0]];
+  cel(g, bowlPts, { f: '#f5f5f5', s: '#ddd', so: [1, 2], h: '#fff', ho: [-1, -2], l: '#aaa', lw: 2 });
+  g.fillStyle = '#fff';
+  g.beginPath(); g.ellipse(0, -40, 35, 20, 0, 0, Math.PI * 2); g.fill();
+  // Chopsticks
+  g.strokeStyle = '#8b5a2b'; g.lineWidth = 4; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(-80, -20); g.lineTo(20, -100); g.stroke();
+  g.beginPath(); g.moveTo(-70, -10); g.lineTo(30, -90); g.stroke();
+  g.restore();
+
+  drawSteam(g, 540, 1330, t);
+}
+
+function drawFamilyWide({ t, lt, u, g, e, A }) {
+  g.save();
+  g.translate(-200, -100);
+  g.drawImage(A.roomWarm, 0, 0);
+  g.restore();
+
+  g.save();
+  g.translate(540, 1400);
+  g.scale(1.3, 1.3);
+  drawTable(g, t);
+  g.restore();
+
+  const mouthCycle = Math.sin(t * 6) * 0.5 + 0.5;
+  drawCharacter(g, CHARACTERS.boy, 300, 1150, 1.0, t, 'smile', mouthCycle * 0.5);
+  drawCharacter(g, CHARACTERS.mother, 540, 1120, 1.0, t, 'smile', 0);
+  drawCharacter(g, CHARACTERS.father, 780, 1150, 1.0, t, 'neutral', 0);
+
+  // Lantern light glow
+  g.save();
+  g.globalCompositeOperation = 'lighter';
+  airbrush(g, 540, 400, 300, 150, '#ffaa00', 0.15, 0.5);
+  g.restore();
+}
+
+function drawEndcard({ t, lt, u, g, e, A }) {
+  vgrad(g, 0, 0, W, H, [[0, '#1a1a2e'], [1, '#0f0f23']]);
+
+  g.fillStyle = '#ffd700';
+  g.font = 'bold 64px "Barlow SC"';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText('Family Dinner', W/2, H/2 - 60);
+
+  g.fillStyle = '#fff';
+  g.font = '32px "Barlow SC"';
+  g.fillText('ご馳走様でした', W/2, H/2 + 30);
+
+  g.save();
+  g.translate(W/2 - 100, H/2 + 120);
+  g.scale(0.5, 0.5);
+  drawCharacter(g, CHARACTERS.boy, 0, 0, 1, t, 'smile', 0);
+  drawCharacter(g, CHARACTERS.mother, 120, -20, 1, t, 'smile', 0);
+  drawCharacter(g, CHARACTERS.father, 240, 0, 1, t, 'neutral', 0);
+  g.restore();
+}
+
 function render(t) {
   for (const x of [g, e]) { x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.filter = 'none'; }
-  g.fillStyle = '#000'; g.fillRect(0, 0, window.W, window.H); e.fillStyle = '#000'; e.fillRect(0, 0, window.W, window.H);
+  g.fillStyle = '#000'; g.fillRect(0, 0, W, H); e.fillStyle = '#000'; e.fillRect(0, 0, W, H);
 
   const fr = Math.round(t * 24);
   let over = {};
@@ -75,7 +300,7 @@ function render(t) {
   const fn = SHOTS_FN[qs.get('shot') || name];
   if (fn) over = fn({ t, lt: t - t0, u: (t - t0) / (t1 - t0), g, e, A, name }) || {};
 
-  if (qs.get('nosub')) ov.clearRect(0, 0, window.W, window.H); else hud(ov, t, SPANS);
+  if (qs.get('nosub')) ov.clearRect(0, 0, W, H); else hud(ov, t, SPANS);
 
   const crt = { power: Math.min(1, t / .6), track: 0 };
   post.render(sc, gc, fr, ovc, qs.get('raw') ? { bloom: 0, halo: 0, soft: 0, flick: 0, lift: 0, contrast: 0, fade: 0, sat: 1, tint: [1, 1, 1], scan: 0, grille: 0, bleed: 1, rshift: 0, glow: 0, corner: 0, noiseA: 0, power: 1, track: 0, expo: 1 } : { ...crt, ...over });
