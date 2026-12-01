@@ -126,6 +126,12 @@ jobs:
           .venv/bin/pip install playwright==1.63.0
           .venv/bin/python -m playwright install --with-deps chromium-headless-shell
 
+      # ─── Install ffmpeg (required for video encoding) ─────────────────────
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          ffmpeg -version
+
       # ─── Verify film folder exists ────────────────────────────────────
       - name: Verify film folder
         working-directory: ${{ github.workspace }}
