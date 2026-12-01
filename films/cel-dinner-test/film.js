@@ -6,6 +6,9 @@ import * as BG from './bg.js';
 import * as SC from './scenes.js';
 import { hud, subSpans } from './hud.js';
 
+// Ensure W/H are globally available for render closure (CI workaround)
+window.W = W; window.H = H;
+
 const qs = new URLSearchParams(location.search);
 const [sc, g] = canvas(W, H);
 const [gc, e] = canvas(W, H);
@@ -62,7 +65,7 @@ const SPANS = subSpans(DURS);
 
 function render(t) {
   for (const x of [g, e]) { x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.filter = 'none'; }
-  g.fillStyle = '#000'; g.fillRect(0, 0, W, H); e.fillStyle = '#000'; e.fillRect(0, 0, W, H);
+  g.fillStyle = '#000'; g.fillRect(0, 0, window.W, window.H); e.fillStyle = '#000'; e.fillRect(0, 0, window.W, window.H);
 
   const fr = Math.round(t * 24);
   let over = {};
@@ -72,7 +75,7 @@ function render(t) {
   const fn = SHOTS_FN[qs.get('shot') || name];
   if (fn) over = fn({ t, lt: t - t0, u: (t - t0) / (t1 - t0), g, e, A, name }) || {};
 
-  if (qs.get('nosub')) ov.clearRect(0, 0, W, H); else hud(ov, t, SPANS);
+  if (qs.get('nosub')) ov.clearRect(0, 0, window.W, window.H); else hud(ov, t, SPANS);
 
   const crt = { power: Math.min(1, t / .6), track: 0 };
   post.render(sc, gc, fr, ovc, qs.get('raw') ? { bloom: 0, halo: 0, soft: 0, flick: 0, lift: 0, contrast: 0, fade: 0, sat: 1, tint: [1, 1, 1], scan: 0, grille: 0, bleed: 1, rshift: 0, glow: 0, corner: 0, noiseA: 0, power: 1, track: 0, expo: 1 } : { ...crt, ...over });
