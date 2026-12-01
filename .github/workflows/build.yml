@@ -145,6 +145,24 @@ jobs:
           echo "Film folder OK: $FILM_PATH"
           ls -la "$FILM_PATH"
 
+      # ─── Download fonts (Google Fonts, required by cel-anime-80s) ───────
+      - name: Download fonts
+        working-directory: ${{ github.workspace }}
+        run: |
+          mkdir -p "$FILM_PATH/fonts"
+          GF=https://github.com/google/fonts/raw/main/ofl
+          for f in \
+            delagothicone/DelaGothicOne-Regular \
+            kanit/Kanit-BlackItalic \
+            kanit/Kanit-ExtraBoldItalic \
+            kanit/Kanit-SemiBoldItalic \
+            barlowsemicondensed/BarlowSemiCondensed-Medium \
+            barlowsemicondensed/BarlowSemiCondensed-SemiBold \
+            barlowsemicondensed/BarlowSemiCondensed-Bold; do
+            curl -sSfL -o "$FILM_PATH/fonts/${f#*/}.ttf" "$GF/$f.ttf"
+          done
+          ls -la "$FILM_PATH/fonts"
+
       # ─── Render video frames → MP4 ─────────────────────────────────────
       - name: Render video (Playwright)
         working-directory: lemo-opuscar
